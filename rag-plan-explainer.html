@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Production-RAG Architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F3F3F3;
+  --card: #FFFFFF;
+  --text: #000000;
+  --text-secondary: #6B6B6B;
+  --border: #E5E5E5;
+  --accent: #000000;
+  --gap: 120px;
+  --max-w: 1200px;
+  --radius: 6px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.06);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ─── Typography ─── */
+.eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+
+h1 {
+  font-size: 76px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  margin-bottom: 28px;
+}
+
+h2 {
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin-bottom: 16px;
+}
+
+h3 {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  margin-bottom: 12px;
+}
+
+p { font-size: 17px; color: var(--text-secondary); line-height: 1.7; }
+
+/* ─── Layout ─── */
+.container {
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: 0 48px;
+}
+
+section {
+  padding: var(--gap) 0;
+}
+
+/* ─── Hero ─── */
+.hero {
+  padding: 100px 0 80px;
+  border-bottom: 1px solid var(--border);
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 80px;
+  align-items: start;
+}
+
+.hero h1 { max-width: 850px; }
+
+.hero p {
+  font-size: 19px;
+  max-width: 620px;
+  margin-bottom: 36px;
+}
+
+.hero-stat {
+  text-align: right;
+  padding-top: 12px;
+}
+
+.hero-stat-number {
+  font-size: 72px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.hero-stat-label {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin-top: 8px;
+}
+
+/* ─── Pipeline Flow (Hero diagram) ─── */
+.pipeline-flow {
+  margin-top: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 28px 32px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.pipeline-phase {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pipeline-phase-label {
+  background: var(--accent);
+  color: white;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.pipeline-arrow {
+  color: var(--text-secondary);
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 900px) {
+  .pipeline-flow { flex-wrap: wrap; gap: 8px; }
+  .pipeline-phase-label { font-size: 10px; padding: 3px 8px; }
+}
+
+/* ─── Section headers ─── */
+.section-header {
+  margin-bottom: 56px;
+}
+
+.section-header h2 {
+  max-width: 700px;
+}
+
+.section-header p {
+  max-width: 560px;
+  margin-top: 12px;
+}
+
+/* ─── Pipeline Timeline ─── */
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  position: relative;
+  padding-left: 40px;
+}
+
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 19px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--border);
+}
+
+.timeline-card {
+  position: relative;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+
+.timeline-card-header {
+  padding: 28px 32px;
+  cursor: pointer;
+  transition: background 0.2s;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.timeline-card-header:hover { background: #FAFAFA; }
+
+.timeline-card::before {
+  content: '';
+  position: absolute;
+  left: -31px;
+  top: 32px;
+  width: 12px;
+  height: 12px;
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  transition: border-color 0.2s, background 0.2s;
+  z-index: 1;
+}
+
+.timeline-card.open::before {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.timeline-card-header-left {
+  flex: 1;
+}
+
+.timeline-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  gap: 16px;
+}
+
+.timeline-number {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.timeline-phase-badge {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 3px;
+  background: #000;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.timeline-card h3 {
+  margin-bottom: 0;
+  font-size: 20px;
+}
+
+.timeline-card-tags {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.timeline-card-tags li {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  padding: 3px 10px;
+  background: var(--bg);
+  border-radius: 3px;
+  border: 1px solid var(--border);
+}
+
+/* ─── Chevron toggle ─── */
+.card-chevron {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+  transition: transform 0.3s ease;
+  color: var(--text-secondary);
+}
+
+.timeline-card.open .card-chevron {
+  transform: rotate(180deg);
+}
+
+/* ─── Dropdown details panel ─── */
+.card-details {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.35s ease, padding 0.35s ease;
+  padding: 0 32px;
+  border-top: 0 solid var(--border);
+}
+
+.timeline-card.open .card-details {
+  max-height: 1200px;
+  padding: 24px 32px;
+  border-top-width: 1px;
+  border-top-style: solid;
+}
+
+.card-details p {
+  font-size: 15px;
+  color: var(--text-secondary);
+  line-height: 1.7;
+  margin-bottom: 14px;
+}
+
+.card-details p:last-child { margin-bottom: 0; }
+
+.card-details strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.card-details ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.card-details ul li {
+  font-size: 15px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  padding: 5px 0 5px 16px;
+  position: relative;
+}
+
+.card-details ul li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 12px;
+  width: 5px;
+  height: 5px;
+  background: var(--text-secondary);
+  border-radius: 50%;
+}
+
+/* ─── Phase divider ─── */
+.phase-divider {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0 20px;
+  position: relative;
+  left: -40px;
+}
+
+.phase-divider-line {
+  flex: 1;
+  height: 1px;
+  background: var(--text);
+  opacity: 0.3;
+}
+
+.phase-divider-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* ─── Philosophy Grid ─── */
+.philosophy-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.philosophy-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px 28px;
+  box-shadow: var(--shadow);
+  transition: border-color 0.2s;
+}
+
+.philosophy-card:hover {
+  border-color: var(--accent);
+}
+
+.philosophy-card h3 {
+  font-size: 17px;
+  margin-bottom: 8px;
+}
+
+.philosophy-card p {
+  font-size: 15px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+/* ─── Tech Stack Table ─── */
+.tech-table-wrap {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.tech-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.tech-table th {
+  text-align: left;
+  padding: 14px 24px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.tech-table td {
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tech-table tr:last-child td { border-bottom: none; }
+
+.tech-table tr:hover td { background: #FAFAFA; }
+
+.tech-table td:first-child {
+  font-weight: 500;
+  width: 40%;
+}
+
+/* ─── Button ─── */
+.btn {
+  display: inline-block;
+  background: var(--accent);
+  color: white;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 14px 32px;
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: opacity 0.2s;
+  text-decoration: none;
+}
+
+.btn:hover { opacity: 0.85; }
+
+/* ─── Footer ─── */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 32px 0;
+}
+
+footer .container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+footer a {
+  color: var(--text);
+  text-decoration: none;
+  transition: opacity 0.2s;
+}
+
+footer a:hover { opacity: 0.6; }
+
+/* ─── Responsive ─── */
+@media (max-width: 1024px) {
+  .hero-grid { grid-template-columns: 1fr; gap: 40px; }
+  .hero-stat { text-align: left; }
+  h1 { font-size: 56px; }
+  .container { padding: 0 32px; }
+  section { --gap: 80px; }
+}
+
+@media (max-width: 640px) {
+  h1 { font-size: 38px; }
+  h2 { font-size: 28px; }
+  .container { padding: 0 20px; }
+  section { --gap: 60px; }
+  .timeline { padding-left: 28px; }
+  .timeline::before { left: 13px; }
+  .timeline-card::before { left: -23px; width: 10px; height: 10px; top: 28px; }
+  .timeline-card-header { padding: 20px; }
+  .timeline-card.open .card-details { padding: 16px 20px; }
+  .card-details { padding: 0 20px; }
+  .hero { padding: 60px 0 40px; }
+  .pipeline-flow { padding: 16px; }
+  .phase-divider { left: -28px; }
+  .philosophy-grid { grid-template-columns: 1fr; }
+  footer .container { flex-direction: column; gap: 8px; text-align: center; }
+}
+</style>
+</head>
+<body>
+
+<!-- ─── Hero ─── -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-grid">
+      <div>
+        <p class="eyebrow">Architectural Reference</p>
+        <h1>Production-Ready<br>RAG Architecture</h1>
+        <p>A comprehensive 15-stage blueprint for building enterprise-grade Retrieval-Augmented Generation systems — from data ingestion to continuous learning.</p>
+        <a href="#pipeline" class="btn">Explore Pipeline</a>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-number">15</div>
+        <div class="hero-stat-label">Pipeline Stages</div>
+      </div>
+    </div>
+
+    <div class="pipeline-flow">
+      <div class="pipeline-phase"><span class="pipeline-phase-label">Foundation</span></div>
+      <span class="pipeline-arrow">→</span>
+      <div class="pipeline-phase"><span class="pipeline-phase-label">Intelligence</span></div>
+      <span class="pipeline-arrow">→</span>
+      <div class="pipeline-phase"><span class="pipeline-phase-label">Generation</span></div>
+      <span class="pipeline-arrow">→</span>
+      <div class="pipeline-phase"><span class="pipeline-phase-label">Operations</span></div>
+      <span class="pipeline-arrow">→</span>
+      <div class="pipeline-phase"><span class="pipeline-phase-label">Scale</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── Pipeline Timeline ─── -->
+<section id="pipeline">
+  <div class="container">
+    <div class="section-header">
+      <p class="eyebrow">Pipeline</p>
+      <h2>Complete architecture in 15 stages</h2>
+      <p>Click any stage to expand and learn more about each component.</p>
+    </div>
+
+    <div class="timeline">
+
+      <!-- ───── Phase 1: Foundation ───── -->
+      <div class="phase-divider">
+        <span class="phase-divider-label">Phase 1 · Foundation</span>
+        <span class="phase-divider-line"></span>
+      </div>
+
+      <!-- Stage 01 -->
+      <div class="timeline-card">
+        <div class="timeline-card-header" onclick="toggleCard(this)">
+          <div class="timeline-card-header-left">
+            <div class="timeline-card-top">
+              <span class="timeline-number">01</span>
+              <span class="timeline-phase-badge">Ingestion</span>
+            </div>
+            <h3>Data Ingestion</h3>
+            <ul class="timeline-card-tags">
+              <li>Docling + PyMuPDF</li>
+              <li>PaddleOCR</li>
+              <li>RabbitMQ</li>
+              <li>Incremental</li>
+            </ul>
+          </div>
+          <span class="card-chevron">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+          </span>
+        </div>
+        <div class="card-details">
+          <p>This is the first step. It brings data into your RAG system from many sources.</p>
+          <ul>
+            <li>Connects to PDFs, Word docs, emails, databases, and Slack</li>
+            <li>Runs OCR on scanned documents using PaddleOCR</li>
+            <li>Cleans headers, footers, and watermarks</li>
+            <li>Extracts metadata like document ID, title, and date</li>
+            <li>Removes duplicates with SHA256 hashing</li>
+            <li>Uses RabbitMQ for async processing — never sync</li>
+            <li>Only re-processes changed documents</li>
+            <li>Stores raw files in MinIO / S3</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Stage 02 -->
+      <div class="timeline-card">
+        <div class="timeline-card-header" onclick="toggleCard(this)">
+          <div class="timeline-card-header-left">
+            <div class="timeline-card-top">
+              <span class="timeline-number">02</span>
+              <span class="timeline-phase-badge">Processing</span>
+            </div>
+            <h3>Chunking Strategy</h3>
+            <ul class="timeline-card-tags">
+              <li>Semantic + Hierarchical</li>
+              <li>500–800 tokens</li>
+              <li>100-token overlap</li>
+              <li>LlamaIndex</li>
+            </ul>
+          </div>
+          <span class="card-chevron">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+          </span>
+        </div>
+          <div class="card-details">
+          <p>Splits documents into smaller pieces before embedding. A good chunk contains one clear idea.</p>
+          <ul>
+            <li>Uses semantic chunking — splits when the topic changes</li>
+            <li>Follows document structure: chapters → sections → paragraphs</li>
+            <li>Keeps tables and code blocks as single units</li>
+            <li>500–800 tokens per chunk with 100-token overlap</li>
+            <li>700–1200 tokens for technical documentation</li>
+            <li>Attaches metadata (title, section, page) to every chunk</li>
+            <li>Better chunking improves retrieval more than better models</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Stage 03 -->
+      <div class="timeline-card">
+        <div class="timeline-card-header" onclick="toggleCard(this)">
+          <div class="timeline-card-header-left">
+            <div class="timeline-card-top">
+              <span class="timeline-number">03</span>
+              <span class="timeline-phase-badge">Encoding</span>
+            </div>
+            <h3>Embedding Pipeline</h3>
+            <ul class="timeline-card-tags">
+              <li>BGE-M3</li>
+              <li>Batch GPU</li>
+              <li>Versioned</li>
+              <li>Hybrid</li>
+            </ul>
+          </div>
+          <span class="card-chevron">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+          </span>
+        </div>
+        <div class="card-details">
+          <p>Converts text chunks into vectors — mathematical representations of meaning. Embedding quality decides retrieval quality.</p>
+          <ul>
+            <li>Uses BGE-M3 for self-hosted enterprise RAG</li>
+            <li>Processes in batches of 64–256 chunks on GPU</li>
+            <li>Never embeds one chunk at a time</li>
+            <li>Combines dense (semantic) and sparse (keyword) embeddings</li>
+            <li>Tags every embedding with a version ID for rollbacks</li>
+            <li>Only re-embeds changed documents</li>
+            <li>Caches embeddings using content hashing</li>
+            <li>Monitors throughput, latency, and failure rate</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Stage 04 -->
+      <div class="timeline-card">
+        <div class="timeline-card-header" onclick="toggleCard(this)">
+          <div class="timeline-card-header-left">
+            <div class="timeline-card-top">
+              <span class="timeline-number">04</span>
+              <span class="timeline-phase-badge">Storage</span>
+            </div>
+            <h3>Vector Storage</h3>
+            <ul class="timeline-card-tags">
+              <li>Qdrant</li>
+              <li>HNSW Index</li>
+              <li>Sub-100ms</li>
+              <li>Sharded</li>
+            </ul>
+          </div>
+          <span class="card-chevron">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+          </span>
+        </div>
+          <div class="card-details">
+          <p>Stores and retrieves embeddings at scale. A production system can hold 500 million+ chunks.</p>
+          <ul>
+            <li>Uses Qdrant with HNSW indexing for fast search</li>
+            <li>Retrieves results in under 100ms at p95</li>
+            <li>Stores rich metadata alongside every vector</li>
+            <li>Enables metadata filtering on every query</li>
+            <li>Shards across multiple nodes for scale</li>
+            <li>Replicates for high availability</li>
+            <li>Isolates tenants with separate collections</li>
+            <li>Automates backups to S3 / MinIO</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ───── Phase 2: Intelligence ───── -->
+      <div class="phase-divider">
+        <span class="phase-divider-label">Phase 2 · Intelligence</span>
+        <span class="phase-divider-line"></span>
+      </div>
+
+      <!-- Stage 05 -->
+      <div class="timeline-card">
+        <div class="timeline-card-header" onclick="toggleCard(this)">
+          <div class="timeline-card-header-left">
+            <div class="timeline-card-top">
+              <span class="timeline-number">05</span>
+              <span class="timeline-phase-badge">Retrieval</span>
+            </div>
+            <h3>Advanced Retrieval</h3>
+            <ul class="timeline-card-tags">
+              <li>Hybrid Search</li>
+              <li>BM25 + Vector</li>
+              <li>Query Rewriting</li>
+              <li>Multi-Query</li>
+            </ul>
+          </div>
+          <span class="card-chevron">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+          </span>
+        </div>
+          <div class="card-details">
+          <p>Finds the most relevant information from your knowledge base. One method is rarely enough — combine multiple techniques.</p>
+          <ul>
+            <li>Hybrid search: dense vectors + BM25 keyword matching</li>
+            <li>Query rewriting: reformulates poor queries using the LLM</li>
+            <li>Multi-query: creates 3–5 variations of each query</li>
+            <li>Parent-child retrieval: searches small chunks, returns parent section</li>
+            <li>Metadata filtering: narrows by department, date, or type</li>
+            <li>Time-aware retrieval: prioritizes newer documents</li>
+            <li>Agentic retrieval: multi-hop search for complex questions</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Stage 06 -->
+      <div class="timeline-card">
+        <div class="timeline-card-header" onclick="toggleCard(this)">
+          <div class="timeline-card-header-left">
+            <div class="timeline-card-top">
+              <span class="timeline-number">06</span>
+              <span class="timeline-phase-badge">Ranking</span>
+            </div>
+            <h3>Reranking Layer</h3>
+            <ul class="timeline-card-tags">
+              <li>Cross-Encoder</li>
+              <li>BGE-Reranker</li>
+              <li>Score Threshold</li>
+              <li>Dynamic Top-K</li>
+            </ul>
+          </div>
+          <span class="card-chevron">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+          </span>
+        </div>
+        <div class="card-details">
+          <p>Takes 50–100 candidate chunks and re-orders them by true relevance. Vector search finds similar content — reranking finds relevant content.</p>
+          <ul>
+            <li>Uses a cross-encoder model (BGE-Reranker-Large)</li>
+            <li>Processes query + document together for precise scoring</li>
+            <li>Keeps top 5–10 after reranking</li>
+            <li>Applies score threshold (0.75) to discard low quality</li>
+            <li>Uses dynamic top-K — returns all above threshold</li>
+            <li>Runs on GPU for batch inference</li>
+            <li>Often improves quality more than upgrading the LLM</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Stage 07 -->
+      <div class="timeline-card">
+        <div class="timeline-card-header" onclick="toggleCard(this)">
+          <div class="timeline-card-header-left">
+            <div class="timeline-card-top">
+              <span class="timeline-number">07</span>
+              <span class="timeline-phase-badge">Filtering</span>
+            </div>
+            <h3>Context Optimization</h3>
+            <ul class="timeline-card-tags">
+              <li>Deduplication</li>
+              <li>Compression</li>
+              <li>Merging</li>
+              <li>Adaptive Sizing</li>
+            </ul>
+          </div>
+          <span class="card-chevron">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+          </span>
+        </div>
+        <div class="card-details">
+          <p>Final quality check before the LLM sees content. Bad chunks waste tokens and cause hallucinations.</p>
+          <ul>
+            <li>Removes duplicates via similarity detection</li>
+            <li>Filters out low-relevance chunks</li>
+            <li>Compresses verbose passages to key sentences</li>
+            <li>Merges chunks from the same section back together</li>
+            <li>Prefers recent, authoritative sources</li>
+            <li>Orders content logically</li>
+            <li>A focused 2K-token context beats an unfiltered 20K-token context</li>
+            <li>Reduces token costs by 50–70%</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ───── Phase 3: Generation ───── -->
+      <div class="phase-divider">
+        <span class="phase-divider-label">Phase 3 · Generation</span>
+        <span class="phase-divider-line"></span>
+      </div>
+
+      <!-- Stage 08 -->
+      <div class="timeline-card">
+        <div class="timeline-card-header" onclick="toggleCard(this)">
+          <div class="timeline-card-header-left">
+            <div class="timeline-card-top">
+              <span class="timeline-number">08</span>
+              <span class="timeline-phase-badge">Orchestration</span>
+            </div>
+            <h3>LLM Orchestration</h3>
+            <ul class="timeline-card-tags">
+              <li>Model Router</li>
+              <li>Prompt Manager</li>
+              <li>Structured Output</li>
+              <li>Fallback Chain</li>
+            </ul>
+          </div>
+          <span class="card-chevron">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+          </span>
+        </div>
+        <div class="card-details">
+          <p>Manages how the LLM interacts with the rest of the system. Without it, every query hits the same expensive model.</p>
+          <ul>
+            <li>Model router: picks the right model for each query</li>
+            <li>Simple queries go to cheap, fast models</li>
+            <li>Complex queries go to powerful, expensive models</li>
+            <li>Prompt manager: serves versioned templates per task</li>
+            <li>Structured output: enforces JSON responses</li>
+            <li>Streaming: delivers tokens via SSE for low latency</li>
+            <li>Fallback chains: if primary fails, degrade gracefully</li>
+            <li>Cost tracking: monitors spend per query</li>
+            <li>Uses LiteLLM or Portkey for API management</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Stage 09 -->
+      <div class="timeline-card">
+        <div class="timeline-card-header" onclick="toggleCard(this)">
+          <div class="timeline-card-header-left">
+            <div class="timeline-card-top">
+              <span class="timeline-number">09</span>
+              <span class="timeline-phase-badge">Quality</span>
+            </div>
+            <h3>Hallucination Reduction</h3>
+            <ul class="timeline-card-tags">
+              <li>Grounded Generation</li>
+              <li>Self-RAG</li>
+              <li>Consistency Scoring</li>
+              <li>Citation Output</li>
+            </ul>
+          </div>
+          <span class="card-chevron">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+          </span>
+        </div>
+        <div class="card-details">
+          <p>Stops the LLM from making up information. Even a small percentage of wrong answers destroys user trust.</p>
+          <ul>
+            <li>Grounded generation: instructs LLM to use only provided context</li>
+            <li>Citation output: links every claim to a source chunk</li>
+            <li>Self-RAG: LLM checks its own answer against the context</li>
+            <li>Factual consistency scoring using an NLI model</li>
+            <li>Detects contradictions across conflicting chunks</li>
+            <li>Confidence thresholds: refuses low-confidence answers</li>
+            <li>Uses temperature 0.0–0.2 for factual generation</li>
+            <li>Context quality gate: re-retrieves if context is weak</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ───── Phase 4: Operations ───── -->
+      <div class="phase-divider">
+        <span class="phase-divider-label">Phase 4 · Operations</span>
+        <span class="phase-divider-line"></span>
+      </div>
+
+      <!-- Stage 10 -->
+      <div class="timeline-card">
+        <div class="timeline-card-header" onclick="toggleCard(this)">
+          <div class="timeline-card-header-left">
+            <div class="timeline-card-top">
+              <span class="timeline-number">10</span>
+              <span class="timeline-phase-badge">Evaluation</span>
+            </div>
+            <h3>Evaluation Framework</h3>
+            <ul class="timeline-card-tags">
+              <li>RAGAS</li>
+              <li>4-Level</li>
+              <li>CI/CD Gate</li>
+              <li>500+ Dataset</li>
+            </ul>
+          </div>
+          <span class="card-chevron">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+          </span>
+        </div>
+        <div class="card-details">
+          <p>Measures RAG performance across all components. Without evaluation, you can't tell if changes help or hurt.</p>
+          <ul>
+            <li>Level 1: Component metrics — Recall@K, MRR, NDCG, Hit Rate</li>
+            <li>Level 2: End-to-end scoring using RAGAS</li>
+            <li>Level 3: Human evaluation on sampled queries</li>
+            <li>Level 4: Online A/B testing with real users</li>
+            <li>Maintains 500+ test queries with labeled answers</li>
+            <li>Integrates evaluation into CI/CD</li>
+            <li>Every change is scored before deployment</li>
+            <li>Tracks metrics over time in a dashboard</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Stage 11 -->
+      <div class="timeline-card">
+        <div class="timeline-card-header" onclick="toggleCard(this)">
+          <div class="timeline-card-header-left">
+            <div class="timeline-card-top">
+              <span class="timeline-number">11</span>
+              <span class="timeline-phase-badge">Monitoring</span>
+            </div>
+            <h3>Observability &amp; Monitoring</h3>
+            <ul class="timeline-card-tags">
+              <li>Prometheus</li>
+              <li>OpenTelemetry</li>
+              <li>Grafana</li>
+              <li>Cost Tracking</li>
+            </ul>
+          </div>
+          <span class="card-chevron">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+          </span>
+        </div>
+        <div class="card-details">
+          <p>Lets you understand what the system is doing at all times. A bad deployment can go unnoticed for weeks without monitoring.</p>
+          <ul>
+            <li>Metrics via Prometheus: latency, throughput, error rate</li>
+            <li>Structured JSON logging via ELK or Loki</li>
+            <li>Distributed tracing via OpenTelemetry + Jaeger</li>
+            <li>Grafana dashboards for retrieval, generation, ingestion</li>
+            <li>Critical alerts (pager): latency >2s, error rate >5%</li>
+            <li>Warning alerts (Slack): recall drop >10%, cost too high</li>
+            <li>Drift detection for gradual quality degradation</li>
+            <li>Tracks cost per query</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Stage 12 -->
+      <div class="timeline-card">
+        <div class="timeline-card-header" onclick="toggleCard(this)">
+          <div class="timeline-card-header-left">
+            <div class="timeline-card-top">
+              <span class="timeline-number">12</span>
+              <span class="timeline-phase-badge">Security</span>
+            </div>
+            <h3>Security &amp; Access Control</h3>
+            <ul class="timeline-card-tags">
+              <li>OAuth 2.0 / SSO</li>
+              <li>RBAC</li>
+              <li>Tenant Isolation</li>
+              <li>PII Redaction</li>
+            </ul>
+          </div>
+          <span class="card-chevron">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+          </span>
+        </div>
+        <div class="card-details">
+          <p>Protects data, LLM, and users from unauthorized access. A single gap can leak sensitive documents between organizations.</p>
+          <ul>
+            <li>Authentication via OAuth 2.0 / SSO / JWT</li>
+            <li>Authorization with RBAC and document-level access control</li>
+            <li>Tenant isolation: separate collections per tenant</li>
+            <li>Query-level filters: injects tenant ID, department, role</li>
+            <li>PII redaction using Microsoft Presidio</li>
+            <li>Prompt injection prevention: input sanitization</li>
+            <li>Audit logging for SOC2 / GDPR compliance</li>
+            <li>Never store secrets in code — use HashiCorp Vault</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ───── Phase 5: Scale ───── -->
+      <div class="phase-divider">
+        <span class="phase-divider-label">Phase 5 · Scale</span>
+        <span class="phase-divider-line"></span>
+      </div>
+
+      <!-- Stage 13 -->
+      <div class="timeline-card">
+        <div class="timeline-card-header" onclick="toggleCard(this)">
+          <div class="timeline-card-header-left">
+            <div class="timeline-card-top">
+              <span class="timeline-number">13</span>
+              <span class="timeline-phase-badge">Performance</span>
+            </div>
+            <h3>Caching Layer</h3>
+            <ul class="timeline-card-tags">
+              <li>Semantic Cache</li>
+              <li>Redis</li>
+              <li>Multi-Level</li>
+              <li>40–60% Hit Rate</li>
+            </ul>
+          </div>
+          <span class="card-chevron">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+          </span>
+        </div>
+        <div class="card-details">
+          <p>Stores previous results so repeat requests are faster and cheaper. A single cache hit skips embedding, search, reranking, and LLM generation.</p>
+          <ul>
+            <li>Semantic cache: finds similar past queries using ANN index</li>
+            <li>Embedding cache: avoids recomputing chunk vectors</li>
+            <li>LLM response cache: stores responses for identical queries</li>
+            <li>All backed by Redis</li>
+            <li>TTL-based expiration: 1 hour for queries, 24 hours for embeddings</li>
+            <li>Event-based invalidation when documents update</li>
+            <li>Targets 40–60% hit rate</li>
+            <li>Cuts costs by half and improves latency 5–10x</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Stage 14 -->
+      <div class="timeline-card">
+        <div class="timeline-card-header" onclick="toggleCard(this)">
+          <div class="timeline-card-header-left">
+            <div class="timeline-card-top">
+              <span class="timeline-number">14</span>
+              <span class="timeline-phase-badge">Infrastructure</span>
+            </div>
+            <h3>Scalability</h3>
+            <ul class="timeline-card-tags">
+              <li>Horizontal Scaling</li>
+              <li>Kubernetes</li>
+              <li>Auto-Scaling</li>
+              <li>Performance Budgets</li>
+            </ul>
+          </div>
+          <span class="card-chevron">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+          </span>
+        </div>
+        <div class="card-details">
+          <p>Handles growing load — more documents, users, and queries — without slowing down or needing a redesign.</p>
+          <ul>
+            <li>All services stateless behind a load balancer</li>
+            <li>Qdrant cluster is sharded and replicated</li>
+            <li>Message queues partition work across workers</li>
+            <li>Auto-scaling via Kubernetes HPA / KEDA</li>
+            <li>Performance budgets: search &#60;100ms, end-to-end &#60;2s at p95</li>
+            <li>Connection pooling, read replicas, rate limiting</li>
+            <li>Scale based on metrics, not intuition</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Stage 15 -->
+      <div class="timeline-card">
+        <div class="timeline-card-header" onclick="toggleCard(this)">
+          <div class="timeline-card-header-left">
+            <div class="timeline-card-top">
+              <span class="timeline-number">15</span>
+              <span class="timeline-phase-badge">Learning</span>
+            </div>
+            <h3>Feedback &amp; Continuous Learning</h3>
+            <ul class="timeline-card-tags">
+              <li>Explicit + Implicit</li>
+              <li>Failure Analysis</li>
+              <li>Model Fine-Tuning</li>
+              <li>Closed Loop</li>
+            </ul>
+          </div>
+          <span class="card-chevron">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+          </span>
+        </div>
+        <div class="card-details">
+          <p>Uses feedback to improve the system over time. A static system gets worse; a learning system compounds in value.</p>
+          <ul>
+            <li>Explicit feedback: thumbs up/down, ratings, comments</li>
+            <li>Implicit feedback: re-query rate, session duration, clicks</li>
+            <li>System signals: low reranker scores, zero-result queries</li>
+            <li>Daily analysis of failure patterns</li>
+            <li>Top failed queries get fixed first</li>
+            <li>Knowledge base updates based on real gaps</li>
+            <li>Fine-tunes models using feedback as training data</li>
+            <li>Tells users when their feedback helped</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ─── Philosophy ─── -->
+<section>
+  <div class="container">
+    <div class="section-header">
+      <p class="eyebrow">Principles</p>
+      <h2>Core philosophy</h2>
+      <p>Design tenets that guided every architectural decision across all 15 stages.</p>
+    </div>
+    <div class="philosophy-grid">
+      <div class="philosophy-card">
+        <h3>Incremental over batch</h3>
+        <p>Never re-index everything. Detect changes and process only what is new or modified.</p>
+      </div>
+      <div class="philosophy-card">
+        <h3>Async by default</h3>
+        <p>Every ingestion and embedding operation runs through message queues with background workers.</p>
+      </div>
+      <div class="philosophy-card">
+        <h3>Metadata is text</h3>
+        <p>Every chunk carries document title, section, page, timestamp, and department for precise filtering.</p>
+      </div>
+      <div class="philosophy-card">
+        <h3>Hybrid beats pure</h3>
+        <p>Dense vector search + BM25 keyword search together outperform either approach alone.</p>
+      </div>
+      <div class="philosophy-card">
+        <h3>Retrieval &gt; LLM</h3>
+        <p>Improving retrieval quality consistently produces larger gains than upgrading the generation model.</p>
+      </div>
+      <div class="philosophy-card">
+        <h3>Rerank everything</h3>
+        <p>Vector search finds similar content; reranking finds relevant content. Both are essential.</p>
+      </div>
+      <div class="philosophy-card">
+        <h3>Smaller is smarter</h3>
+        <p>A focused 2K-token context consistently outperforms an unfiltered 20K-token context.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── Tech Stack ─── -->
+<section>
+  <div class="container">
+    <div class="section-header">
+      <p class="eyebrow">Stack</p>
+      <h2>Recommended technology stack</h2>
+      <p>Open-source-first tooling for each layer of the pipeline, chosen for production reliability.</p>
+    </div>
+    <div class="tech-table-wrap">
+      <table class="tech-table">
+        <thead>
+          <tr><th>Layer</th><th>Recommended Tool</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>PDF Parsing</td><td>Docling + PyMuPDF</td></tr>
+          <tr><td>OCR</td><td>PaddleOCR</td></tr>
+          <tr><td>Chunking</td><td>LlamaIndex</td></tr>
+          <tr><td>Embedding Model</td><td>BGE-M3</td></tr>
+          <tr><td>Vector Database</td><td>Qdrant (HNSW index)</td></tr>
+          <tr><td>Sparse Search</td><td>Elasticsearch</td></tr>
+          <tr><td>Reranker</td><td>BGE-Reranker-Large</td></tr>
+          <tr><td>LLM Orchestration</td><td>LangGraph / LangChain</td></tr>
+          <tr><td>Evaluation</td><td>RAGAS</td></tr>
+          <tr><td>Monitoring</td><td>Prometheus + Grafana</td></tr>
+          <tr><td>Cache</td><td>Redis</td></tr>
+          <tr><td>Message Queue</td><td>RabbitMQ + Celery</td></tr>
+          <tr><td>Object Storage</td><td>MinIO / S3</td></tr>
+          <tr><td>Deployment</td><td>Docker + Kubernetes</td></tr>
+          <tr><td>Secret Management</td><td>HashiCorp Vault</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ─── Footer ─── -->
+<footer>
+  <div class="container">
+    <span>Production RAG Architecture</span>
+    <span>Architectural Reference &mdash; <a href="#">Back to top</a></span>
+  </div>
+</footer>
+
+<script>
+function toggleCard(headerEl) {
+  const card = headerEl.closest('.timeline-card');
+  if (!card) return;
+  card.classList.toggle('open');
+}
+</script>
+
+</body>
+</html>
